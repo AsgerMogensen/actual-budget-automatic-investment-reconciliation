@@ -2,6 +2,7 @@ import { parseArgs } from "util";
 import { ConfigSchema } from "./config";
 import Finance from "./finance";
 import Actual from "./actual";
+import getPrices from "../getPrices";
 
 type ReconciliationPlan = {
   accountId: string;
@@ -56,7 +57,7 @@ const accountIds = [...new Set(config.accounts.map((account) => account.id))];
 
 const finance = Finance.connect(config.baseCurrency);
 
-const prices = await finance.getPrices(symbols, date);
+const prices = await getPrices(symbols, date, finance);
 
 const actual = await Actual.connect(config.actual);
 

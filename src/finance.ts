@@ -20,43 +20,7 @@ export default class Finance {
     return new Finance(currency);
   }
 
-  async getPrices(
-    symbols: string[],
-    date: string,
-  ): Promise<Map<string, number>> {
-    const quotes = await Promise.all(
-      symbols.map(async (symbol) => await this.getQuote(symbol, date)),
-    );
-
-    const exchangeRates = new Map<string, number>([[this.currency, 1]]);
-
-    const currencies = [
-      ...new Set(quotes.map((quote) => quote.currency)),
-    ].filter((currency) => !exchangeRates.has(currency));
-
-    await Promise.all(
-      currencies.map(async (currency) => {
-        const exchangeRate = await this.getExchangeRate(currency, date);
-
-        exchangeRates.set(...exchangeRate);
-      }),
-    );
-
-    const prices = quotes.map((quote): [string, number] => {
-      const exchangeRate = exchangeRates.get(quote.currency);
-
-      if (exchangeRate === undefined) {
-        // Should always be false
-        throw new Error(`Missing exchange rate for ${quote.currency}`);
-      }
-
-      return [quote.symbol, quote.close * exchangeRate];
-    });
-
-    return new Map(prices);
-  }
-
-  private async getQuote(
+  async getQuote(
     symbol: string,
     date: string,
     interval: number = 5,
@@ -84,7 +48,7 @@ export default class Finance {
     return { symbol, close, currency: data.meta.currency };
   }
 
-  private async getExchangeRate(
+  async getExchangeRate(
     currency: string,
     date: string,
     interval: number = 5,
