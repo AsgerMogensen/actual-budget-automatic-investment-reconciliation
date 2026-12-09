@@ -2,7 +2,7 @@ import { parseArgs } from "util";
 import { ConfigSchema } from "./config";
 import Finance from "./finance";
 import Actual from "./actual";
-import getPrices from "../getPrices";
+import getPrices from "./getPrices";
 
 type ReconciliationPlan = {
   accountId: string;

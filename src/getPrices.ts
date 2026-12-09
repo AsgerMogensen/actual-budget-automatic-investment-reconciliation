@@ -1,4 +1,4 @@
-import Finance from "./src/finance";
+import Finance from "./finance";
 
 export default async function getPrices(
   symbols: string[],

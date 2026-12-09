@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import getPrices from "../getPrices";
+import getPrices from "../src/getPrices";
 import type Finance from "../src/finance";
 
 const makeFinance = (
