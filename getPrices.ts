@@ -3,12 +3,13 @@ import Finance from "./src/finance";
 export default async function getPrices(
   symbols: string[],
   date: string,
-  finance: Finance,
+  finance: Pick<Finance, "currency" | "getQuote" | "getExchangeRate">,
 ): Promise<Map<string, number>> {
   // Get quotes for all symbols
   const quoteResult = await Promise.allSettled(
     symbols.map((symbol) => finance.getQuote(symbol, date)),
   );
+
   const quotes = quoteResult.flatMap((result, index) => {
     if (result.status === "rejected") {
       console.warn(
