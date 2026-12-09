@@ -1,0 +1,62 @@
+import { describe, expect, test } from "bun:test";
+import getPrices from "../getPrices";
+import type Finance from "../src/finance";
+
+const makeFinance = (
+  overrides: Partial<
+    Pick<Finance, "currency" | "getQuote" | "getExchangeRate">
+  > = {},
+): Pick<Finance, "currency" | "getQuote" | "getExchangeRate"> => ({
+  currency: "EUR",
+  getQuote: async (symbol) => {
+    if (symbol === "SMBL.A") {
+      return { symbol, close: 10, currency: "USD" };
+    }
+
+    return { symbol, close: 20, currency: "EUR" };
+  },
+  getExchangeRate: async (currency) => [currency, 1.1],
+  ...overrides,
+});
+
+describe("getPrices", async () => {
+  test("returns map of prices", async () => {
+    const finance = makeFinance();
+
+    expect(
+      getPrices(["SMBL.A", "SMBL.B"], "2025-01-01", finance),
+    ).resolves.toEqual(
+      new Map<string, number>([
+        ["SMBL.A", 11],
+        ["SMBL.B", 20],
+      ]),
+    );
+  });
+
+  test("doesn't return a symbol whose quote failed", async () => {
+    const finance = makeFinance({
+      getQuote: async (symbol) => {
+        if (symbol === "SMBL.A") {
+          throw new Error("Quote unavailable");
+        }
+
+        return { symbol, close: 20, currency: "EUR" };
+      },
+    });
+    expect(
+      getPrices(["SMBL.A", "SMBL.B"], "2025-01-01", finance),
+    ).resolves.toEqual(new Map<string, number>([["SMBL.B", 20]]));
+  });
+
+  test("doesn't return a symbol whose exchange rate failed", async () => {
+    const finance = makeFinance({
+      getExchangeRate: async () => {
+        throw new Error("Exchange rate unavailable");
+      },
+    });
+
+    expect(
+      getPrices(["SMBL.A", "SMBL.B"], "2025-01-01", finance),
+    ).resolves.toEqual(new Map<string, number>([["SMBL.B", 20]]));
+  });
+});
