@@ -11,12 +11,13 @@ export default async function getPrices(
 
   const exchangeRates = new Map<string, number>([[finance.currency, 1]]);
 
-  const currencies = [...new Set(quotes.map((quote) => quote.currency))].filter(
-    (currency) => !exchangeRates.has(currency),
-  );
+  // Makes a list of all currencies that needs to be exhanged
+  const foreignCurrencies = [
+    ...new Set(quotes.map((quote) => quote.currency)),
+  ].filter((currency) => !exchangeRates.has(currency));
 
   await Promise.all(
-    currencies.map(async (currency) => {
+    foreignCurrencies.map(async (currency) => {
       const exchangeRate = await finance.getExchangeRate(currency, date);
 
       exchangeRates.set(...exchangeRate);
