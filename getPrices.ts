@@ -5,9 +5,21 @@ export default async function getPrices(
   date: string,
   finance: Finance,
 ): Promise<Map<string, number>> {
-  const quotes = await Promise.all(
-    symbols.map(async (symbol) => await finance.getQuote(symbol, date)),
+  // Get quotes for all symbols
+  const quoteResult = await Promise.allSettled(
+    symbols.map((symbol) => finance.getQuote(symbol, date)),
   );
+  const quotes = quoteResult.flatMap((result, index) => {
+    if (result.status === "rejected") {
+      console.warn(
+        `Could not fetch quote for ${symbols[index]}`,
+        result.reason,
+      );
+      return [];
+    }
+
+    return [result.value];
+  });
 
   const exchangeRates = new Map<string, number>([[finance.currency, 1]]);
 
