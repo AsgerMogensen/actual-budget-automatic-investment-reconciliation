@@ -21,30 +21,40 @@ export default async function getPrices(
     return [result.value];
   });
 
-  const exchangeRates = new Map<string, number>([[finance.currency, 1]]);
-
-  // Makes a list of all currencies that needs to be exhanged
+  // Make a list of all currencies that needs to be exhanged and get them
   const foreignCurrencies = [
     ...new Set(quotes.map((quote) => quote.currency)),
-  ].filter((currency) => !exchangeRates.has(currency));
+  ].filter((currency) => currency !== finance.currency);
 
-  await Promise.all(
-    foreignCurrencies.map(async (currency) => {
-      const exchangeRate = await finance.getExchangeRate(currency, date);
+  const exchangeResult = await Promise.allSettled(
+    foreignCurrencies.map((currency) =>
+      finance.getExchangeRate(currency, date),
+    ),
+  );
+  const exchangeRates: Map<string, number> = new Map(
+    exchangeResult.flatMap((result, index) => {
+      if (result.status === "rejected") {
+        console.warn(
+          `Could not fetch exchange rate for ${foreignCurrencies[index]}`,
+        );
+        return [];
+      }
 
-      exchangeRates.set(...exchangeRate);
+      return [result.value];
     }),
   );
 
-  const prices = quotes.map((quote): [string, number] => {
+  exchangeRates.set(finance.currency, 1);
+
+  // Calculate prices in the base currency
+  const prices: [string, number][] = quotes.flatMap((quote) => {
     const exchangeRate = exchangeRates.get(quote.currency);
 
     if (exchangeRate === undefined) {
-      // Should always be false
-      throw new Error(`Missing exchange rate for ${quote.currency}`);
+      return [];
     }
 
-    return [quote.symbol, quote.close * exchangeRate];
+    return [[quote.symbol, quote.close * exchangeRate]];
   });
 
   return new Map(prices);
