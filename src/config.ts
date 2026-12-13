@@ -26,6 +26,7 @@ const AcountSchema = z.object({
     .default(0)
     .meta({ description: "Cash balance for this account." }),
 });
+export type Account = z.infer<typeof AcountSchema>;
 
 const ActualConfigSchema = z.object({
   dataDir: z.string().default("./cache").meta({

@@ -3,15 +3,7 @@ import { ConfigSchema } from "./config";
 import Finance from "./finance";
 import Actual from "./actual";
 import getPrices from "./getPrices";
-
-type ReconciliationPlan = {
-  accountId: string;
-  accountName?: string;
-  date: string;
-  target: number;
-  balance: number;
-  difference: number;
-};
+import createPlans from "./createPlans";
 
 const { values } = parseArgs({
   args: Bun.argv,
@@ -64,40 +56,7 @@ const actual = await Actual.connect(config.actual);
 try {
   const balances = await actual.getBalances(accountIds, date);
 
-  const plan: ReconciliationPlan[] = config.accounts.map((account) => {
-    const id = account.id;
-    const name = account.name;
-
-    const totalInvestments = account.investments.reduce((total, current) => {
-      const price = prices.get(current.symbol);
-
-      if (price === undefined) {
-        // Should always be false
-        throw new Error(`Missing price for ${current.symbol}`);
-      }
-
-      return total + price * current.quantity;
-    }, 0);
-
-    const target = Actual.amountToInteger(totalInvestments + account.cash);
-    const balance = balances.get(id);
-
-    if (balance === undefined) {
-      // Should always be false
-      throw new Error(`Missing balance for ${id}`);
-    }
-
-    const difference = target - balance;
-
-    return {
-      accountId: id,
-      accountName: name,
-      date,
-      target,
-      balance,
-      difference,
-    };
-  });
+  const plan = createPlans(config.accounts, prices, balances, date);
 
   plan.forEach((item) => {
     const { accountId, accountName, date, target, balance, difference } = item;
