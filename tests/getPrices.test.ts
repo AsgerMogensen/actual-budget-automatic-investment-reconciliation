@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import getPrices from "../src/getPrices";
 import type Finance from "../src/finance";
+import type { Quote } from "../src/finance";
 
 const makeFinance = (
   overrides: Partial<
@@ -58,5 +59,31 @@ describe("getPrices", async () => {
     expect(
       getPrices(["SMBL.A", "SMBL.B"], "2025-01-01", finance),
     ).resolves.toEqual(new Map<string, number>([["SMBL.B", 20]]));
+  });
+
+  test("applies overrides", () => {
+    const getQuote = mock(async (symbol) => {
+      return { symbol, close: 10, currency: "USD" };
+    });
+
+    const finance = makeFinance({
+      getQuote,
+    });
+
+    const overrides: Quote[] = [
+      { symbol: "SMBL.B", close: 30, currency: "EUR" },
+    ];
+
+    expect(
+      getPrices(["SMBL.A", "SMBL.B"], "2025-01-01", finance, overrides),
+    ).resolves.toEqual(
+      new Map<string, number>([
+        ["SMBL.A", 11],
+        ["SMBL.B", 30],
+      ]),
+    );
+
+    expect(getQuote).toHaveBeenCalledTimes(1);
+    expect(getQuote).toHaveBeenCalledWith("SMBL.A", "2025-01-01");
   });
 });

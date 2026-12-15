@@ -1,13 +1,30 @@
-import Finance from "./finance";
+import Finance, { type Quote } from "./finance";
 
 export default async function getPrices(
   symbols: string[],
   date: string,
   finance: Pick<Finance, "currency" | "getQuote" | "getExchangeRate">,
+  quoteOverrides?: Quote[],
 ): Promise<Map<string, number>> {
-  // Get quotes for all symbols
+  // Filter quoteOverrides by requested symbols
+  const quoteOverridesMap = new Map<string, Quote>(
+    quoteOverrides
+      ?.filter((quote) => symbols.includes(quote.symbol))
+      .map((quote) => [quote.symbol, quote]),
+  );
+
+  // Fetch quotes for all symbols
   const quoteResult = await Promise.allSettled(
-    symbols.map((symbol) => finance.getQuote(symbol, date)),
+    symbols.map((symbol) => {
+      const override = quoteOverridesMap.get(symbol);
+      if (override !== undefined) {
+        console.debug(
+          `Using quote override for ${symbol}: ${override.close}${override.currency}`,
+        );
+        return override;
+      }
+      return finance.getQuote(symbol, date);
+    }),
   );
 
   const quotes = quoteResult.flatMap((result, index) => {

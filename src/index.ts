@@ -1,6 +1,6 @@
 import { parseArgs } from "util";
 import { ConfigSchema } from "./config";
-import Finance from "./finance";
+import Finance, { type Quote } from "./finance";
 import Actual from "./actual";
 import getPrices from "./getPrices";
 import createPlans from "./createPlans";
@@ -16,6 +16,10 @@ const { values } = parseArgs({
       type: "string",
       short: "c",
     },
+    quote: {
+      type: "string",
+      multiple: true,
+    },
     "dry-run": {
       type: "boolean",
       default: false,
@@ -30,6 +34,35 @@ const dryRun = values["dry-run"];
 
 if (date === undefined) {
   throw Error("Please provide a date argument");
+}
+
+let quoteOverrides: Quote[] = [];
+if (values.quote !== undefined) {
+  quoteOverrides = values.quote.map((quoteString) => {
+    const match = quoteString.match(
+      /^(?<symbol>[^=]+)=(?<close>\d+(?:\.\d+)?)(?<currency>[A-Za-z]{3})$/,
+    );
+
+    if (
+      match === null ||
+      match.groups?.symbol === undefined ||
+      match.groups?.close === undefined ||
+      match.groups?.currency === undefined ||
+      isNaN(parseFloat(match.groups?.close))
+    ) {
+      throw Error(
+        `Invalid price format: ${quoteString}. Please use the format <symbol>=<price><currency> (e.g. AAPL=332.67USD)`,
+      );
+    }
+
+    const override = {
+      symbol: match.groups.symbol,
+      close: parseFloat(match.groups.close),
+      currency: match.groups.currency,
+    };
+
+    return override;
+  });
 }
 
 const file = Bun.file(values.config ?? "./config.json");
@@ -49,7 +82,7 @@ const accountIds = [...new Set(config.accounts.map((account) => account.id))];
 
 const finance = Finance.connect(config.baseCurrency);
 
-const prices = await getPrices(symbols, date, finance);
+const prices = await getPrices(symbols, date, finance, quoteOverrides);
 
 const actual = await Actual.connect(config.actual);
 

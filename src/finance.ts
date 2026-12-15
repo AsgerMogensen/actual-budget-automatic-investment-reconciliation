@@ -1,7 +1,7 @@
 import YahooFinance from "yahoo-finance2";
 import type { ChartResultArrayQuote } from "yahoo-finance2/modules/chart";
 
-interface Quote {
+export interface Quote {
   symbol: string;
   close: number;
   currency: string;
