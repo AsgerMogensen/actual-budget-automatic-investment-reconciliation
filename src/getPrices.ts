@@ -1,11 +1,16 @@
-import Finance, { type Quote } from "./finance";
+import Finance, { type ExchangeRate, type Quote } from "./finance";
 
 export default async function getPrices(
   symbols: string[],
   date: string,
   finance: Pick<Finance, "currency" | "getQuote" | "getExchangeRate">,
-  quoteOverrides?: Quote[],
+  options: {
+    quoteOverrides?: Quote[];
+    exchangeRateOverrides?: ExchangeRate[];
+  } = {},
 ): Promise<Map<string, number>> {
+  const { quoteOverrides, exchangeRateOverrides } = options;
+
   // Filter quoteOverrides by requested symbols
   const quoteOverridesMap = new Map<string, Quote>(
     quoteOverrides
@@ -44,11 +49,29 @@ export default async function getPrices(
     ...new Set(quotes.map((quote) => quote.currency)),
   ].filter((currency) => currency !== finance.currency);
 
-  const exchangeResult = await Promise.allSettled(
-    foreignCurrencies.map((currency) =>
-      finance.getExchangeRate(currency, date),
-    ),
+  // Filter exchangeRateOverrides by  foreign quote currencies
+  const exchangeRateOverridesMap = new Map<string, ExchangeRate>(
+    exchangeRateOverrides
+      ?.filter((exchangeRate) =>
+        foreignCurrencies.includes(exchangeRate.currency),
+      )
+      .map((exchangeRate) => [exchangeRate.currency, exchangeRate]),
   );
+
+  const exchangeResult = await Promise.allSettled(
+    foreignCurrencies.map((currency) => {
+      const override = exchangeRateOverridesMap.get(currency);
+      if (override !== undefined) {
+        console.debug(
+          `Using exchange rate override for ${currency}: ${override.rate}`,
+        );
+        return override;
+      }
+
+      return finance.getExchangeRate(currency, date);
+    }),
+  );
+
   const exchangeRates: Map<string, number> = new Map(
     exchangeResult.flatMap((result, index) => {
       if (result.status === "rejected") {
@@ -58,7 +81,7 @@ export default async function getPrices(
         return [];
       }
 
-      return [result.value];
+      return [[result.value.currency, result.value.rate]];
     }),
   );
 

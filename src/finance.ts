@@ -7,6 +7,11 @@ export interface Quote {
   currency: string;
 }
 
+export interface ExchangeRate {
+  currency: string;
+  rate: number; // Foreign currency * rate = base currency
+}
+
 export default class Finance {
   #client;
   readonly currency: string;
@@ -52,7 +57,7 @@ export default class Finance {
     currency: string,
     date: string,
     interval: number = 5,
-  ): Promise<[string, number]> {
+  ): Promise<ExchangeRate> {
     const to = Temporal.PlainDate.from(date).add({ days: 1 });
     const from = to.subtract({ days: interval });
 
@@ -73,6 +78,6 @@ export default class Finance {
       );
     }
 
-    return [currency, close];
+    return { currency, rate: close };
   }
 }
