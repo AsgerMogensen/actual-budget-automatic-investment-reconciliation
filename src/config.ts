@@ -12,7 +12,7 @@ const InvestmentSchema = z.object({
 });
 export type Investment = z.infer<typeof InvestmentSchema>;
 
-const AcountSchema = z.object({
+const AccountSchema = z.object({
   name: z.string().optional().meta({
     description: "Display name for this account.",
   }),
@@ -26,7 +26,7 @@ const AcountSchema = z.object({
     .default(0)
     .meta({ description: "Cash balance for this account." }),
 });
-export type Account = z.infer<typeof AcountSchema>;
+export type Account = z.infer<typeof AccountSchema>;
 
 const ActualConfigSchema = z.object({
   dataDir: z.string().default("./cache").meta({
@@ -59,5 +59,5 @@ export const ConfigSchema = z.object({
       "Currency to use for investment totals. Prices in other currencies are converted to this currency.",
   }),
   actual: ActualConfigSchema,
-  accounts: z.array(AcountSchema),
+  accounts: z.array(AccountSchema),
 });
