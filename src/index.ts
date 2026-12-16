@@ -1,6 +1,6 @@
 import { parseArgs } from "util";
 import { ConfigSchema } from "./config";
-import Finance, { type Quote } from "./finance";
+import Finance, { type ExchangeRate, type Quote } from "./finance";
 import Actual from "./actual";
 import getPrices from "./getPrices";
 import createPlans from "./createPlans";
@@ -17,6 +17,10 @@ const { values } = parseArgs({
       short: "c",
     },
     quote: {
+      type: "string",
+      multiple: true,
+    },
+    "exchange-rate": {
       type: "string",
       multiple: true,
     },
@@ -65,6 +69,33 @@ if (values.quote !== undefined) {
   });
 }
 
+let exchangeRateOverrides: ExchangeRate[] = [];
+if (values["exchange-rate"] !== undefined) {
+  exchangeRateOverrides = values["exchange-rate"].map((exchangeRateString) => {
+    const match = exchangeRateString.match(
+      /^(?<currency>[A-Za-z]{3})=(?<rate>\d+(?:\.\d+)?)$/,
+    );
+
+    if (
+      match === null ||
+      match.groups?.currency === undefined ||
+      match.groups?.rate === undefined ||
+      isNaN(parseFloat(match.groups?.rate))
+    ) {
+      throw Error(
+        `Invalid exchange rate format: ${exchangeRateString}. Please use the format <currency>=<rate> (e.g. EUR=1.0736)`,
+      );
+    }
+
+    const override = {
+      currency: match.groups.currency,
+      rate: parseFloat(match.groups.rate),
+    };
+
+    return override;
+  });
+}
+
 const file = Bun.file(values.config ?? "./config.json");
 const json = await file.json();
 
@@ -82,7 +113,10 @@ const accountIds = [...new Set(config.accounts.map((account) => account.id))];
 
 const finance = Finance.connect(config.baseCurrency);
 
-const prices = await getPrices(symbols, date, finance, quoteOverrides);
+const prices = await getPrices(symbols, date, finance, {
+  quoteOverrides,
+  exchangeRateOverrides,
+});
 
 const actual = await Actual.connect(config.actual);
 
