@@ -10,8 +10,8 @@ interface Arguments {
 }
 
 export default function parseArguments(): Arguments {
-  const { values } = parseArgs({
-    args: Bun.argv,
+  const { values, positionals } = parseArgs({
+    args: Bun.argv.slice(2),
     options: {
       date: {
         type: "string",
@@ -38,10 +38,10 @@ export default function parseArguments(): Arguments {
     allowPositionals: true,
   });
 
-  const date = values.date;
+  const date = positionals[0];
 
   if (date === undefined) {
-    throw Error("Please provide a date argument");
+    throw Error("Please provide a date");
   }
 
   const config = values.config ?? "./config.json";
